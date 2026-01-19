@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>অটো চার্জ ও পার্টস ট্র্যাকিং অ্যাপ</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* Global */
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; margin:0; padding:0; }
+.container { max-width: 800px; margin:auto; padding:20px; }
+h2, h3 { text-align:center; color:#333; margin-bottom:10px; }
+label { font-weight:bold; margin-top:10px; display:block; color:#555; }
+
+/* Cards */
+.card { background:#fff; padding:15px 20px; border-radius:12px; box-shadow:0 4px 15px rgba(0,0,0,0.1); margin-bottom:20px; }
+
+/* Inputs & Buttons */
+input, select, button { width:100%; padding:10px; margin-top:5px; border-radius:8px; border:1px solid #ccc; font-size:14px; transition:0.3s; }
+input:focus, select:focus { border-color:#007BFF; box-shadow:0 0 5px rgba(0,123,255,0.3); outline:none; }
+button { background:#007BFF; color:#fff; border:none; font-weight:bold; cursor:pointer; }
+button:hover { background:#0056b3; }
+
+/* Status */
+.status { margin-top:15px; padding:12px; background:#e0f7fa; border-left:6px solid #00bcd4; border-radius:8px; font-size:14px; color:#00796b; }
+
+/* Table */
+table { width:100%; border-collapse:collapse; margin-top:15px; border-radius:8px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+td, th { border:1px solid #ddd; padding:8px; text-align:center; font-size:13px; }
+th { background-color:#007BFF; color:white; }
+tr:nth-child(even) { background:#f9f9f9; }
+.negative { color:red; font-weight:bold; }
+
+/* Charts */
+.chart-container { width:100%; margin-top:20px; background:#fff; padding:15px; border-radius:12px; box-shadow:0 4px 15px rgba(0,0,0,0.1); }
+
+/* Filter */
+.filter-section { display:flex; gap:10px; flex-wrap:wrap; margin-top:15px; }
+.filter-section select, .filter-section input { width:auto; flex:1; }
+
+/* Responsive */
+@media(max-width:600px){
+  .filter-section { flex-direction:column; }
+  input, select, button { font-size:13px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h2>অটো চার্জ ও পার্টস ট্র্যাকিং অ্যাপ</h2>
+
+<div class="card">
+<h3>গাড়ি / ড্রাইভার ম্যানেজমেন্ট</h3>
+<label>নতুন গাড়ি যোগ করুন:</label>
+<input type="text" id="newCar" placeholder="গাড়ির নাম লিখুন">
+<button onclick="addCar()">গাড়ি যোগ করুন</button>
+
+<label>নতুন ড্রাইভার যোগ করুন:</label>
+<input type="text" id="newDriver" placeholder="ড্রাইভার নাম লিখুন">
+<button onclick="addDriver()">ড্রাইভার যোগ করুন</button>
+</div>
+
+<div class="card">
+<h3>দৈনিক এন্ট্রি</h3>
+<label>গাড়ি:</label>
+<select id="car"></select>
+<label>ড্রাইভার:</label>
+<select id="driver"></select>
+<label>তারিখ:</label>
+<input type="date" id="date" value="">
+<label>নির্ধারিত চার্জ বিল:</label>
+<input type="number" id="due" value="400">
+<label>প্রদত্ত টাকা:</label>
+<input type="number" id="paid" value="0">
+<label>বকেয়া/ডিসকাউন্ট:</label>
+<select id="option">
+<option value="due">বকেয়া হিসেবে</option>
+<option value="discount">ডিসকাউন্ট হিসেবে</option>
+</select>
+
+<label>চার্জ বিল:</label>
+<input type="number" id="chargeBill" value="0">
+<label>মেরামত বিল:</label>
+<input type="number" id="repairBill" value="0">
+<label>মেরামতের নোট:</label>
+<select id="repairNoteOption">
+<option value="charger">চার্জার মেরামত</option>
+<option value="car">গাড়ি মেরামত</option>
+<option value="both">উভয়</option>
+</select>
+<input type="text" id="repairNote" placeholder="নোট লিখুন">
+
+<label>নতুন পার্টস/ব্যাটারির মূল্য:</label>
+<input type="number" id="newPartsPrice" value="0">
+<label>পুরোনো পার্টস বিক্রি মূল্য:</label>
+<input type="number" id="oldPartsSold" value="0">
+<label>পুরোনো পার্টস অবস্থা:</label>
+<select id="oldPartsStatus">
+<option value="usable">যোগ্য</option>
+<option value="notUsable">যোগ্য নয়</option>
+</select>
+<label>পার্টস নোট:</label>
+<input type="text" id="partsNote" placeholder="নোট লিখুন">
+
+<label>অন্যান্য খরচ:</label>
+<input type="number" id="other" value="0">
+<label>অনুপস্থিতি:</label>
+<select id="absent">
+<option value="no">না</option>
+<option value="yes">হ্যাঁ</option>
+</select>
+<label>মন্তব্য:</label>
+<input type="text" id="comment">
+
+<button onclick="saveEntry()">Save এন্ট্রি</button>
+<button onclick="exportCSV()">রিপোর্ট এক্সপোর্ট করুন (CSV)</button>
+<div class="status" id="status"></div>
+</div>
+
+<div class="card">
+<h3>রিপোর্ট ফিল্টার</h3>
+<div class="filter-section">
+<select id="filterCar"><option value="">সকল গাড়ি</option></select>
+<select id="filterDriver"><option value="">সকল ড্রাইভার</option></select>
+<input type="date" id="filterStart">
+<input type="date" id="filterEnd">
+<button onclick="applyFilter()">ফিল্টার করুন</button>
+<button onclick="clearFilter()">ফিল্টার মুছে দিন</button>
+</div>
+</div>
+
+<div class="card">
+<h3>রিপোর্ট</h3>
+<table id="reportTable">
+<thead><tr><th>তারিখ</th><th>গাড়ি</th><th>ড্রাইভার</th><th>প্রদত্ত টাকা</th><th>বকেয়া</th><th>ডিসকাউন্ট</th><th>মেরামত</th><th>নতুন পার্টস</th><th>পুরোনো পার্টস</th><th>লাভ</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+
+<div class="chart-container">
+<h3>বিশ্লেষণ</h3>
+<canvas id="monthlyChart"></canvas>
+<canvas id="driverChart" style="margin-top:20px;"></canvas>
+<canvas id="carChart" style="margin-top:20px;"></canvas>
+</div>
+
+<script>
+// === JS: ডেটা ম্যানেজমেন্ট এবং চার্ট ===
+let cars=JSON.parse(localStorage.getItem('cars'))||['Auto-1','Auto-2','Auto-3','Auto-4','Auto-5'];
+let drivers=JSON.parse(localStorage.getItem('drivers'))||['রকিব','সামি','মিঠু'];
+let entries=JSON.parse(localStorage.getItem('entries'))||[];
+
+const carSelect=document.getElementById('car');
+const driverSelect=document.getElementById('driver');
+const filterCar=document.getElementById('filterCar');
+const filterDriver=document.getElementById('filterDriver');
+
+function updateCarDriverSelect(){
+    carSelect.innerHTML=''; filterCar.innerHTML='<option value="">সকল গাড়ি</option>';
+    driverSelect.innerHTML=''; filterDriver.innerHTML='<option value="">সকল ড্রাইভার</option>';
+    cars.forEach(c=>{
+        let o=document.createElement('option'); o.value=c; o.text=c; carSelect.appendChild(o);
+        let f=document.createElement('option'); f.value=c; f.text=c; filterCar.appendChild(f);
+    });
+    drivers.forEach(d=>{
+        let o=document.createElement('option'); o.value=d; o.text=d; driverSelect.appendChild(o);
+        let f=document.createElement('option'); f.value=d; f.text=d; filterDriver.appendChild(f);
+    });
+}
+updateCarDriverSelect();
+
+function addCar(){ const c=document.getElementById('newCar').value.trim();
+if(c&&!cars.includes(c)){ cars.push(c); localStorage.setItem('cars',JSON.stringify(cars)); updateCarDriverSelect(); document.getElementById('newCar').value=''; alert(c+' যোগ হয়েছে!'); carSelect.value=c;} }
+
+function addDriver(){ const d=document.getElementById('newDriver').value.trim();
+if(d&&!drivers.includes(d)){ drivers.push(d); localStorage.setItem('drivers',JSON.stringify(drivers)); updateCarDriverSelect(); document.getElementById('newDriver').value=''; alert(d+' যোগ হয়েছে!'); driverSelect.value=d;} }
+
+function saveEntry(){
+const date=document.getElementById('date').value||new Date().toISOString().slice(0,10);
+const car=carSelect.value; const driver=driverSelect.value;
+const due=parseFloat(document.getElementById('due').value)||0;
+const paid=parseFloat(document.getElementById('paid').value)||0;
+const option=document.getElementById('option').value;
+const chargeBill=parseFloat(document.getElementById('chargeBill').value)||0;
+const repairBill=parseFloat(document.getElementById('repairBill').value)||0;
+const repairNoteOption=document.getElementById('repairNoteOption').value;
+const repairNote=document.getElementById('repairNote').value;
+const newParts=parseFloat(document.getElementById('newPartsPrice').value)||0;
+const oldParts=parseFloat(document.getElementById('oldPartsSold').value)||0;
+const oldPartsStatus=document.getElementById('oldPartsStatus').value;
+const partsNote=document.getElementById('partsNote').value;
+const other=parseFloat(document.getElementById('other').value)||0;
+const absent=document.getElementById('absent').value==='yes';
+const comment=document.getElementById('comment').value;
+
+let todayDue=0, discount=0;
+if(!absent){ if(option==='due'){ todayDue=Math.max(due-paid,0); discount=0; } else{ todayDue=0; discount=Math.max(due-paid,0); } }
+let profit=paid-(chargeBill+repairBill+newParts+other-(oldPartsStatus==='usable'?oldParts:0));
+
+const entry={date,car,driver,due,paid,todayDue,discount,chargeBill,repairBill,repairNoteOption,repairNote,newParts,oldParts,oldPartsStatus,partsNote,other,profit,absent,comment};
+entries.push(entry); localStorage.setItem('entries',JSON.stringify(entries));
+updateStatus(entry); updateReport(); updateCharts(); clearForm();
+}
+
+function clearForm(){
+document.getElementById('due').value=400;
+document.getElementById('paid').value=0;
+document.getElementById('chargeBill').value=0;
+document.getElementById('repairBill').value=0;
+document.getElementById('repairNote').value='';
+document.getElementById('newPartsPrice').value=0;
+document.getElementById('oldPartsSold').value=0;
+document.getElementById('partsNote').value='';
+document.getElementById('other').value=0;
+document.getElementById('absent').value='no';
+document.getElementById('comment').value='';
+}
+
+function updateStatus(e){ document.getElementById('status').innerHTML=`সংরক্ষণ হয়েছে: ${e.driver}-${e.car} | বকেয়া: ${e.todayDue} | ডিসকাউন্ট: ${e.discount} | লাভ: ${e.profit}`; }
+
+function updateReport(filteredEntries){
+const tbody=document.getElementById('reportTable').querySelector('tbody');
+tbody.innerHTML='';
+(filteredEntries||entries).forEach(e=>{
+const row=document.createElement('tr');
+row.innerHTML=`<td>${e.date}</td><td>${e.car}</td><td>${e.driver}</td><td>${e.paid}</td><td>${e.todayDue}</td><td>${e.discount}</td><td>${e.repairBill}</td><td>${e.newParts}</td><td>${e.oldParts}</td><td>${e.profit}</td>`;
+if(e.profit<0) row.classList.add('negative');
+tbody.appendChild(row);
+});
+}
+
+function exportCSV(){
+if(entries.length===0){ alert('কোনো এন্ট্রি নেই।'); return; }
+let csv='তারিখ,গাড়ি,ড্রাইভার,প্রদত্ত টাকা,বকেয়া,ডিসকাউন্ট,মেরামত,নতুন পার্টস,পুরোনো পার্টস,লাভ\n';
+entries.forEach(e=>{ csv+=`${e.date},${e.car},${e.driver},${e.paid},${e.todayDue},${e.discount},${e.repairBill},${e.newParts},${e.oldParts},${e.profit}\n`; });
+const blob=new Blob([csv],{type:'text/csv'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a'); a.href=url; a.download=`vehicle_report_${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
+}
+
+let monthlyChart=null, driverChart=null, carChart=null;
+function updateCharts(filteredEntries){
+const data = filteredEntries || entries;
+const monthMap={}; data.forEach(e=>{ const m=e.date.slice(0,7); monthMap[m]=(monthMap[m]||0)+e.profit; });
+const months=Object.keys(monthMap), monthProfits=Object.values(monthMap);
+if(monthlyChart) monthlyChart.destroy();
+monthlyChart=new Chart(document.getElementById('monthlyChart').getContext('2d'), {type:'bar', data:{labels:months,datasets:[{label:'মাসিক লাভ', data:monthProfits, backgroundColor:'rgba(54,162,235,0.7)', borderRadius:5}]} });
+
+const driverMap={}; data.forEach(e=>{ driverMap[e.driver]=(driverMap[e.driver]||0)+e.profit; });
+const driversList=Object.keys(driverMap), driverProfits=Object.values(driverMap);
+if(driverChart) driverChart.destroy();
+driverChart=new Chart(document.getElementById('driverChart').getContext('2d'), {type:'bar', data:{labels:driversList,datasets:[{label:'ড্রাইভার অনুযায়ী লাভ', data:driverProfits, backgroundColor:'rgba(255,99,132,0.7)', borderRadius:5}]} });
+
+const carMap={}; data.forEach(e=>{ carMap[e.car]=(carMap[e.car]||0)+e.profit; });
+const carsList=Object.keys(carMap), carProfits=Object.values(carMap);
+if(carChart) carChart.destroy();
+carChart=new Chart(document.getElementById('carChart').getContext('2d'), {type:'bar', data:{labels:carsList,datasets:[{label:'গাড়ি অনুযায়ী লাভ', data:carProfits, backgroundColor:'rgba(75,192,192,0.7)', borderRadius:5}]} });
+}
+
+function applyFilter(){
+const fCar=filterCar.value; const fDriver=filterDriver.value;
+const start=document.getElementById('filterStart').value;
+const end=document.getElementById('filterEnd').value;
+const filtered = entries.filter(e=>{
+if(fCar && e.car!==fCar) return false;
+if(fDriver && e.driver!==fDriver) return false;
+if(start && e.date<start) return false;
+if(end && e.date>end) return false;
+return true;
+});
+updateReport(filtered); updateCharts(filtered);
+}
+
+function clearFilter(){ filterCar.value=''; filterDriver.value=''; document.getElementById('filterStart').value=''; document.getElementById('filterEnd').value=''; updateReport(); updateCharts(); }
+
+updateReport(); updateCharts();
+</script>
+</body>
+</html>
